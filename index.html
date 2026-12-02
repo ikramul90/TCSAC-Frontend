@@ -171,21 +171,24 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { initializeApp } from "firebase/app";
+  import { getAnalytics } from "firebase/analytics";
   import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-  /* ========== 1. CONFIG: paste from Firebase Console > Project Settings > Your apps ========== */
-  const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
-  };
+    // Your web app's Firebase configuration
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+    const firebaseConfig = {
+    apiKey: "AIzaSyCYUV0TNQij6Rp3sfN7_C4vTj6MMMfoSzY",
+    authDomain: "tcsac-1.firebaseapp.com",
+    projectId: "tcsac-1",
+    storageBucket: "tcsac-1.firebasestorage.app",
+    messagingSenderId: "491075503217",
+    appId: "1:491075503217:web:2ddfe3b36911ea96ee07d0",
+    measurementId: "G-CK3F21QX4S"
+    };
 
   /* Shown at the top of the transcript */
-  const INSTITUTE = { name: "Your Institute Name", address: "Institute address" };
+  const INSTITUTE = { name: "Demo School and College", address: "Demo Institute address" };
 
   /* ========== 2. Helpers ========== */
   const $ = id => document.getElementById(id);
