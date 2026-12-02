@@ -3,325 +3,119 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Result Viewer</title>
+<title>Home | Demo School and College</title>
+<meta name="description" content="Quality education from Play to Class Ten.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
-<style>
-  *{box-sizing:border-box;margin:0;padding:0;font-family:"Fira Sans",Arial,sans-serif;}
-
-  :root{
-    --white:#ffffff;
-    --black-pure:#000;
-    --black-soft:#111;
-    --gray-bg:#f4f6f9;
-    --gray-900:#1a202c;
-    --gray-row-hover:#f1f5fa;
-    --gray-surface:#f7f9fc;
-    --slate-50:#f8fafc;
-    --slate-200:#e2e8f0;
-    --slate-300:#cbd5e1;
-    --slate-400:#94a3b8;
-    --slate-500:#64748b;
-    --slate-700:#334155;
-    --slate-800:#1e293b;
-    --slate-900:#0f172a;
-    --blue-500:#3b82f6;
-    --blue-600:#2563eb;
-    --blue-700:#1d4ed8;
-    --red-600:#dc2626;
-    --shadow-card:rgba(0,0,0,0.1);
-    --shadow-subtle:rgba(0,0,0,0.08);
-  }
-
-  body{background:var(--gray-bg);min-height:100vh;padding:32px 16px 48px;color:var(--black-soft);}
-
-  /* ───────── Lookup card ───────── */
-  .card{background:var(--white);padding:30px;border-radius:8px;box-shadow:0 4px 12px var(--shadow-card);width:420px;max-width:100%;margin:0 auto 28px;}
-  h1{color:var(--gray-900);text-align:center;font-size:20px;font-weight:700;margin-bottom:6px;}
-  .subtitle{font-size:13px;color:var(--slate-500);text-align:center;margin-bottom:22px;line-height:1.5;}
-  .input-group{margin-bottom:14px;}
-  label{display:block;font-size:13px;font-weight:600;color:var(--slate-700);margin-bottom:5px;}
-  input[type="text"]{
-    width:100%;padding:10px 12px;font-size:14px;font-weight:400;color:var(--slate-800);background:var(--white);
-    border:1px solid var(--slate-300);border-radius:4px;outline:none;transition:border-color .2s,box-shadow .2s;
-  }
-  input[type="text"]:focus{border-color:var(--blue-500);box-shadow:0 0 0 3px rgba(59,130,246,.15);}
-  input[type="text"]::placeholder{color:var(--slate-400);}
-  .error-msg{font-size:13px;color:var(--red-600);text-align:center;min-height:18px;margin-bottom:8px;}
-  .btn{width:100%;padding:11px;background:var(--blue-600);color:var(--white);border:none;border-radius:4px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s;}
-  .btn:hover{background:var(--blue-700);}
-  .btn:disabled{opacity:.7;cursor:wait;}
-
-  .print-bar{max-width:880px;margin:0 auto 14px;display:flex;justify-content:flex-end;}
-  .print-bar .btn{width:auto;padding:10px 20px;font-size:14px;}
-
-  /* ───────── Transcript (matches project transcript style) ───────── */
-  .transcript-page{
-    background:var(--white);border:1px solid var(--slate-300);border-radius:4px;box-shadow:0 2px 8px var(--shadow-subtle);
-    padding:28px 25px 34px;width:100%;max-width:880px;margin:0 auto;color:var(--black-soft);
-  }
-  .inst{text-align:center;margin-bottom:10px;}
-  .inst-name{font-size:26px;font-weight:700;color:var(--slate-900);line-height:1.25;}
-  .inst-address{font-size:16px;font-weight:500;color:var(--slate-700);margin-top:2px;}
-  .title-wrap{text-align:center;margin:10px 0 14px;}
-  .main-title{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;border:1px solid var(--black-pure);display:inline-block;padding:3px 18px;background:var(--slate-50);}
-
-  .info-section{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-bottom:12px;font-size:12px;}
-  .info-row{display:grid;grid-template-columns:110px 14px 1fr;padding:1.5px 0;line-height:1.35;}
-  .info-label{font-weight:400;}
-  .info-colon{font-weight:700;text-align:center;}
-  .info-value{font-weight:700;word-break:break-word;}
-
-  .table-wrap{width:100%;overflow-x:auto;}
-  .transcript-table{width:100%;border-collapse:collapse;text-align:center;font-size:12px;border:1px solid var(--black-pure);}
-  .transcript-table th,.transcript-table td{border:1px solid var(--black-pure);padding:4px 5px;font-weight:600;text-align:center;font-size:12px;}
-  .transcript-table thead th{background:var(--gray-row-hover);line-height:1.2;font-size:11px;}
-  .transcript-table td.subject{text-align:left;padding-left:8px;}
-  .transcript-table td.total{background:var(--gray-surface);}
-  .empty-cell{color:var(--slate-500);font-weight:400;}
-
-  @media (max-width:640px){
-    .card{padding:22px 18px;}
-    .transcript-page{padding:18px 12px 24px;}
-    .inst-name{font-size:20px;} .inst-address{font-size:13px;}
-    .info-section{grid-template-columns:1fr;}
-    .transcript-table{min-width:720px;}
-  }
-
-  /* ───────── Print: only the transcript ───────── */
-  @page{size:A4;margin:10mm;}
-  @media print{
-    body{background:#fff;padding:0;min-height:0;}
-    .no-print{display:none !important;}
-    .transcript-page{border:none;box-shadow:none;border-radius:0;max-width:none;padding:0;}
-    .table-wrap{overflow:visible;}
-    .transcript-table{min-width:0;}
-    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    tr{page-break-inside:avoid;}
-  }
-</style>
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/site.js" defer></script>
 </head>
-<body>
+<body data-title="Home">
+<div class="topbar no-print"><div class="container">
+  <div><span class="ti"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><a href="#" data-site="phone" data-site-tel>+880 1XXX-XXXXXX</a></span><span class="ti hide-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><a href="#" data-site="email" data-site-mail>info@example.com</a></span></div>
+  <div><span class="ti" style="margin-right:0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Sun – Thu, 8:00 AM – 4:00 PM</span></div>
+</div></div>
+<header class="site-header no-print"><div class="container nav">
+  <a class="brand" href="index.html"><span class="logo-frame"><img src="" alt="Logo" onerror="this.style.display='none'"></span><span><span class="brand-name" data-site="name">Demo School and College</span><span class="brand-sub" data-site="tagline">Nurturing minds, building futures</span></span></a>
+  <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <ul class="nav-links"><li><a href="index.html" class="active">Home</a></li><li><a href="about.html">About</a></li><li><a href="academics.html">Academics</a></li><li><a href="admission.html">Admission</a></li><li><a href="notices.html">Notices</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="contact.html">Contact</a></li><li><a href="result.html" class="nav-cta">View Result</a></li></ul>
+</div></header>
 
-<!-- Lookup form -->
-<form class="card no-print" id="lookup-form" autocomplete="off">
-  <h1>Result Viewer</h1>
-  <p class="subtitle">Enter your Student ID and Date of Birth to view your academic transcript.</p>
 
-  <div class="input-group">
-    <label for="student-id">Student ID</label>
-    <input type="text" id="student-id" placeholder="e.g. S-2027-01" required>
+<section class="hero"><div class="container split">
+  <div>
+    <span class="eyebrow">Admission open for the new session</span>
+    <h1>Where curiosity grows into confidence</h1>
+    <p class="lead">A caring, disciplined and modern learning community from Play to Class Ten, helping every student reach their full potential.</p>
+    <div class="btn-row"><a class="btn btn-light" href="admission.html">Apply for Admission</a><a class="btn btn-ghost-light" href="result.html">Check Your Result</a></div>
   </div>
-  <div class="input-group">
-    <label for="student-dob">Date of Birth</label>
-    <input type="text" id="student-dob" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10" required>
+  <div><figure class="photo-frame r-4-3" data-label="Hero photo – campus or students"><img src="" alt="Hero photo – campus or students" onerror="this.style.display='none'"></figure></div>
+</div></section>
+
+<section class="stats"><div class="container"><div class="grid cols-4">
+  <div class="stat"><b>25+</b><span>Years of excellence</span></div>
+  <div class="stat"><b>1,500+</b><span>Students</span></div>
+  <div class="stat"><b>80+</b><span>Qualified teachers</span></div>
+  <div class="stat"><b>98%</b><span>Pass rate</span></div>
+</div></div></section>
+
+<section class="section"><div class="container split">
+  <div><figure class="photo-frame r-4-3" data-label="Campus photo"><img src="" alt="Campus photo" onerror="this.style.display='none'"></figure></div>
+  <div>
+    <span class="eyebrow">Welcome</span>
+    <h2 style="font-size:30px;margin-bottom:12px">A school that feels like a second home</h2>
+    <p style="margin-bottom:14px">We combine strong academics with good values. Our teachers know every student by name, and every child is encouraged to ask questions, try new things and grow with confidence.</p>
+    <ul class="check-list" style="margin-bottom:20px">
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Experienced and caring teachers</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Regular monthly, half yearly and yearly assessments</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Online result access for students and parents</span></li>
+    </ul>
+    <a class="btn btn-outline" href="about.html">Learn more about us</a>
   </div>
+</div></section>
 
-  <div class="error-msg" id="err-msg" role="alert"></div>
-  <button class="btn" id="view-btn" type="submit">View Result</button>
-</form>
-
-<!-- Transcript -->
-<div id="result-area" hidden>
-  <div class="print-bar no-print">
-    <button class="btn" id="print-btn" type="button">Download / Print Transcript</button>
+<section class="section alt"><div class="container">
+  <div class="section-head"><span class="eyebrow">Programs</span><h2>Learning for every stage</h2><p>From a gentle start in the early years to focused preparation for the board exams.</p></div>
+  <div class="grid cols-3">
+    <div class="card hover"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div><h3>Early Years &amp; Primary</h3><p>Play, Nursery and Class One to Five. Play-based learning with strong foundations in language and mathematics.</p><a class="more" href="academics.html">Explore <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
+    <div class="card hover"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div><h3>Junior Secondary</h3><p>Class Six to Eight. A broad curriculum that builds understanding, curiosity and good study habits.</p><a class="more" href="academics.html">Explore <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
+    <div class="card hover"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></div><h3>Secondary</h3><p>Class Nine and Ten with Science, Humanities and Business Studies groups and careful exam preparation.</p><a class="more" href="academics.html">Explore <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
   </div>
+</div></section>
 
-  <div class="transcript-page" id="transcript">
-    <div class="inst">
-      <div class="inst-name" id="inst-name"></div>
-      <div class="inst-address" id="inst-address"></div>
-    </div>
-    <div class="title-wrap"><span class="main-title">Academic Transcript</span></div>
-
-    <div class="info-section">
-      <div>
-        <div class="info-row"><span class="info-label">Name</span><span class="info-colon">:</span><span class="info-value" id="i-name"></span></div>
-        <div class="info-row"><span class="info-label">Student ID</span><span class="info-colon">:</span><span class="info-value" id="i-id"></span></div>
-        <div class="info-row"><span class="info-label">Roll No</span><span class="info-colon">:</span><span class="info-value" id="i-roll"></span></div>
-      </div>
-      <div>
-        <div class="info-row"><span class="info-label">Class</span><span class="info-colon">:</span><span class="info-value" id="i-class"></span></div>
-        <div class="info-row"><span class="info-label">Academic Year</span><span class="info-colon">:</span><span class="info-value" id="i-year"></span></div>
-      </div>
-    </div>
-
-    <div class="table-wrap">
-      <table class="transcript-table">
-        <thead>
-          <tr>
-            <th style="text-align:left;padding-left:8px;">Subject</th>
-            <th>Full Marks</th>
-            <th>Highest</th>
-            <th>1st Monthly</th>
-            <th>2nd Monthly</th>
-            <th>Half Yearly</th>
-            <th>3rd Monthly</th>
-            <th>4th Monthly</th>
-            <th>Yearly</th>
-            <th>Total</th>
-            <th>Grade</th>
-            <th>GPA</th>
-          </tr>
-        </thead>
-        <tbody id="marks-body"></tbody>
-      </table>
-    </div>
+<section class="section"><div class="container">
+  <div class="section-head"><span class="eyebrow">Why us</span><h2>Why families choose us</h2></div>
+  <div class="grid cols-3">
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Experienced teachers</h3><p>Qualified, supportive teachers who give every student personal attention.</p></div>
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Safe campus</h3><p>A secure, disciplined and friendly environment for children of all ages.</p></div>
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/></svg></div><h3>Labs &amp; library</h3><p>Science and ICT labs plus a library that encourages reading and discovery.</p></div>
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div><h3>Regular assessment</h3><p>Monthly, half yearly and yearly exams keep progress clear and on track.</p></div>
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><h3>Online results</h3><p>Students and parents can view and print transcripts anytime from home.</p></div>
+    <div class="card"><div class="icon-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><h3>Sports &amp; activities</h3><p>Games, cultural events and clubs that build teamwork and confidence.</p></div>
   </div>
+</div></section>
+
+<section class="section alt"><div class="container">
+  <div class="section-head"><span class="eyebrow">Notice board</span><h2>Latest notices</h2><p>Important announcements for students and parents.</p></div>
+  <div class="notice-list" data-notices data-limit="3"><p class="empty">Loading notices…</p></div>
+  <p class="center mt-24"><a class="btn btn-outline" href="notices.html">View all notices</a></p>
+</div></section>
+
+<section class="section"><div class="container split">
+  <div>
+    <span class="eyebrow">Principal's message</span>
+    <h2 style="font-size:28px;margin-bottom:8px">Educating the whole child</h2>
+    <p class="quote">Our goal is simple: to help every child become a confident learner and a responsible, kind citizen.</p>
+    <p style="margin-bottom:18px">We invite you to visit our campus, meet our teachers and see how we work together with parents to support every student.</p>
+    <strong style="color:var(--slate-900)">Principal Name</strong><br><span class="muted">Principal</span>
+  </div>
+  <div style="max-width:340px;width:100%;margin:0 auto"><figure class="photo-frame r-3-4" data-label="Principal photo"><img src="" alt="Principal photo" onerror="this.style.display='none'"></figure></div>
+</div></section>
+
+<section class="section alt"><div class="container">
+  <div class="section-head"><span class="eyebrow">Gallery</span><h2>Life on campus</h2></div>
+  <div class="grid cols-4">
+    <figure class="photo-frame r-4-3" data-label="Photo 1"><img src="" alt="Photo 1" onerror="this.style.display='none'"></figure><figure class="photo-frame r-4-3" data-label="Photo 2"><img src="" alt="Photo 2" onerror="this.style.display='none'"></figure><figure class="photo-frame r-4-3" data-label="Photo 3"><img src="" alt="Photo 3" onerror="this.style.display='none'"></figure><figure class="photo-frame r-4-3" data-label="Photo 4"><img src="" alt="Photo 4" onerror="this.style.display='none'"></figure>
+  </div>
+  <p class="center mt-24"><a class="btn btn-outline" href="gallery.html">See full gallery</a></p>
+</div></section>
+<section class="cta no-print"><div class="container"><h2>Admission is open</h2><p>Give your child the best start. Apply today or talk to our admission team.</p>
+<div class="btn-row"><a class="btn btn-light" href="admission.html">Apply for Admission</a><a class="btn btn-ghost-light" href="contact.html">Contact Us</a></div></div></section>
+
+<footer class="site-footer no-print"><div class="container footer-grid">
+  <div>
+    <div class="footer-brand"><span class="logo-frame"><img src="" alt="Logo" onerror="this.style.display='none'"></span><span data-site="name">Demo School and College</span></div>
+    <p>Providing quality education with discipline, care and modern learning since the day we opened our doors.</p>
+  </div>
+  <div><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="academics.html">Academics</a></li><li><a href="admission.html">Admission</a></li><li><a href="notices.html">Notices</a></li><li><a href="gallery.html">Gallery</a></li><li><a href="contact.html">Contact</a></li><li><a href="result.html">View Result</a></li></ul></div>
+  <div><h4>Contact</h4><ul class="footer-contact">
+    <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span data-site="address">Demo Institute address</span></li>
+    <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><a href="#" data-site="phone" data-site-tel>+880 1XXX-XXXXXX</a></li>
+    <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><a href="#" data-site="email" data-site-mail>info@example.com</a></li>
+  </ul></div>
 </div>
+<div class="footer-bottom"><div class="container"><span>&copy; <span data-year>2026</span> <span data-site="name">Demo School and College</span>. All rights reserved.</span><a href="admin.html">Admin Login</a></div></div>
+</footer>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-
-    // Your web app's Firebase configuration
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-    const firebaseConfig = {
-    apiKey: "AIzaSyCYUV0TNQij6Rp3sfN7_C4vTj6MMMfoSzY",
-    authDomain: "tcsac-1.firebaseapp.com",
-    projectId: "tcsac-1",
-    storageBucket: "tcsac-1.firebasestorage.app",
-    messagingSenderId: "491075503217",
-    appId: "1:491075503217:web:2ddfe3b36911ea96ee07d0",
-    measurementId: "G-CK3F21QX4S"
-    };
-
-  /* Shown at the top of the transcript */
-  const INSTITUTE = { name: "Demo School and College", address: "Demo Institute address" };
-
-  /* ========== 2. Helpers ========== */
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-
-  // first non-empty value among several possible field names
-  const pick = (obj, keys) => {
-    for (const k of keys) if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];
-    return null;
-  };
-  // marks may be a plain number/string or an object like { marks: 45 }
-  const unwrap = v => (v && typeof v === 'object') ? pick(v, ['marks','total','value','obtained']) : v;
-  const show = v => {
-    v = unwrap(v);
-    return (v === undefined || v === null || v === '') ? '<span class="empty-cell">-</span>' : esc(v);
-  };
-  const text = v => (v === null || v === undefined || v === '') ? '-' : String(v);
-
-  function setError(msg){ $('err-msg').textContent = msg || ''; }
-
-  /* DOB input: auto-insert slashes -> DD/MM/YYYY */
-  $('student-dob').addEventListener('input', e => {
-    const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-    let out = d;
-    if (d.length > 4) out = d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4);
-    else if (d.length > 2) out = d.slice(0,2) + '/' + d.slice(2);
-    e.target.value = out;
-    setError('');
-  });
-  $('student-id').addEventListener('input', () => setError(''));
-
-  /* ========== 3. Transcript rendering ========== */
-  function renderTranscript(studentId, student, result){
-    $('inst-name').textContent = INSTITUTE.name;
-    $('inst-address').textContent = INSTITUTE.address;
-
-    $('i-name').textContent  = text(pick(student, ['name','student_name']) ?? pick(result, ['name','student_name']));
-    $('i-id').textContent    = studentId;
-    $('i-roll').textContent  = text(pick(student, ['roll','roll_no','rollNo']) ?? pick(result, ['roll','roll_no','rollNo']));
-    $('i-class').textContent = text(pick(student, ['class','class_name','className']) ?? pick(result, ['class','class_name','className']));
-    $('i-year').textContent  = text(pick(result, ['academic_year','year']) ?? pick(student, ['academic_year','year']));
-
-    const subjects = (result && result.subjects) || {};
-    // keep a stable order: use "order" if present, otherwise the stored key order
-    const names = Object.keys(subjects).sort((a, b) => {
-      const oa = subjects[a] && subjects[a].order, ob = subjects[b] && subjects[b].order;
-      return (typeof oa === 'number' && typeof ob === 'number') ? oa - ob : 0;
-    });
-
-    if (!names.length){
-      $('marks-body').innerHTML = '<tr><td colspan="12" class="empty-cell" style="padding:14px;">No subject marks found.</td></tr>';
-      return;
-    }
-
-    $('marks-body').innerHTML = names.map(name => {
-      const s = subjects[name] || {};
-      const ex = s.exams || {};
-      const ts = s.term_summary || {};
-
-      // Half Yearly / Yearly columns: exam marks first, term total as a fallback
-      const half   = ex['Half Yearly'] ?? pick(ts['Half Yearly'], ['total','total_marks']);
-      const yearly = ex['Yearly']      ?? pick(ts['Yearly'],      ['total','total_marks']);
-
-      // Total / Grade / GPA: final term summary (Yearly), else Half Yearly
-      const fin = (ts['Yearly'] && typeof ts['Yearly'] === 'object') ? ts['Yearly']
-                : (ts['Half Yearly'] && typeof ts['Half Yearly'] === 'object') ? ts['Half Yearly'] : {};
-
-      return '<tr>' +
-        '<td class="subject">' + esc(name) + '</td>' +
-        '<td>' + show(s.full_marks) + '</td>' +
-        '<td>' + show(s.highest_in_class) + '</td>' +
-        '<td>' + show(ex['1st Monthly']) + '</td>' +
-        '<td>' + show(ex['2nd Monthly']) + '</td>' +
-        '<td>' + show(half) + '</td>' +
-        '<td>' + show(ex['3rd Monthly']) + '</td>' +
-        '<td>' + show(ex['4th Monthly']) + '</td>' +
-        '<td>' + show(yearly) + '</td>' +
-        '<td class="total">' + show(pick(fin, ['total','total_marks'])) + '</td>' +
-        '<td>' + show(pick(fin, ['grade'])) + '</td>' +
-        '<td>' + show(pick(fin, ['gpa','gp'])) + '</td>' +
-      '</tr>';
-    }).join('');
-  }
-
-  /* ========== 4. Lookup flow ========== */
-  let db = null;
-  function getDb(){
-    if (db) return db;
-    db = getFirestore(initializeApp(firebaseConfig));
-    return db;
-  }
-
-  $('lookup-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    setError('');
-    $('result-area').hidden = true;
-
-    const studentId = $('student-id').value.trim();
-    const dob = $('student-dob').value.trim();
-
-    if (!studentId || studentId.includes('/')) { setError('Invalid Student ID or Date of Birth.'); return; }
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dob))    { setError('Please enter the date of birth as DD/MM/YYYY.'); return; }
-    if (firebaseConfig.apiKey.startsWith('YOUR_')) { setError('Firebase is not configured yet. Add your firebaseConfig in the page script.'); return; }
-
-    const btn = $('view-btn');
-    btn.disabled = true; btn.textContent = 'Checking…';
-
-    try {
-      const firestore = getDb();
-
-      const studentSnap = await getDoc(doc(firestore, 'students', studentId));
-      if (!studentSnap.exists() || studentSnap.data().dob !== dob) {
-        setError('Invalid Student ID or Date of Birth.');
-        return;
-      }
-
-      const resultSnap = await getDoc(doc(firestore, 'results', studentId));
-      if (!resultSnap.exists()) {
-        setError('Your result has not been published yet.');
-        return;
-      }
-
-      renderTranscript(studentId, studentSnap.data(), resultSnap.data());
-      $('result-area').hidden = false;
-      $('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (err) {
-      console.error(err);
-      setError('Something went wrong. Please try again.');
-    } finally {
-      btn.disabled = false; btn.textContent = 'View Result';
-    }
-  });
-
-  $('print-btn').addEventListener('click', () => window.print());
-</script>
 </body>
 </html>
