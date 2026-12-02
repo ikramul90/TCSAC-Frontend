@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Result Viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:"Fira Sans",Arial,sans-serif;}
+
+  :root{
+    --white:#ffffff;
+    --black-pure:#000;
+    --black-soft:#111;
+    --gray-bg:#f4f6f9;
+    --gray-900:#1a202c;
+    --gray-row-hover:#f1f5fa;
+    --gray-surface:#f7f9fc;
+    --slate-50:#f8fafc;
+    --slate-200:#e2e8f0;
+    --slate-300:#cbd5e1;
+    --slate-400:#94a3b8;
+    --slate-500:#64748b;
+    --slate-700:#334155;
+    --slate-800:#1e293b;
+    --slate-900:#0f172a;
+    --blue-500:#3b82f6;
+    --blue-600:#2563eb;
+    --blue-700:#1d4ed8;
+    --red-600:#dc2626;
+    --shadow-card:rgba(0,0,0,0.1);
+    --shadow-subtle:rgba(0,0,0,0.08);
+  }
+
+  body{background:var(--gray-bg);min-height:100vh;padding:32px 16px 48px;color:var(--black-soft);}
+
+  /* ───────── Lookup card ───────── */
+  .card{background:var(--white);padding:30px;border-radius:8px;box-shadow:0 4px 12px var(--shadow-card);width:420px;max-width:100%;margin:0 auto 28px;}
+  h1{color:var(--gray-900);text-align:center;font-size:20px;font-weight:700;margin-bottom:6px;}
+  .subtitle{font-size:13px;color:var(--slate-500);text-align:center;margin-bottom:22px;line-height:1.5;}
+  .input-group{margin-bottom:14px;}
+  label{display:block;font-size:13px;font-weight:600;color:var(--slate-700);margin-bottom:5px;}
+  input[type="text"]{
+    width:100%;padding:10px 12px;font-size:14px;font-weight:400;color:var(--slate-800);background:var(--white);
+    border:1px solid var(--slate-300);border-radius:4px;outline:none;transition:border-color .2s,box-shadow .2s;
+  }
+  input[type="text"]:focus{border-color:var(--blue-500);box-shadow:0 0 0 3px rgba(59,130,246,.15);}
+  input[type="text"]::placeholder{color:var(--slate-400);}
+  .error-msg{font-size:13px;color:var(--red-600);text-align:center;min-height:18px;margin-bottom:8px;}
+  .btn{width:100%;padding:11px;background:var(--blue-600);color:var(--white);border:none;border-radius:4px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s;}
+  .btn:hover{background:var(--blue-700);}
+  .btn:disabled{opacity:.7;cursor:wait;}
+
+  .print-bar{max-width:880px;margin:0 auto 14px;display:flex;justify-content:flex-end;}
+  .print-bar .btn{width:auto;padding:10px 20px;font-size:14px;}
+
+  /* ───────── Transcript (matches project transcript style) ───────── */
+  .transcript-page{
+    background:var(--white);border:1px solid var(--slate-300);border-radius:4px;box-shadow:0 2px 8px var(--shadow-subtle);
+    padding:28px 25px 34px;width:100%;max-width:880px;margin:0 auto;color:var(--black-soft);
+  }
+  .inst{text-align:center;margin-bottom:10px;}
+  .inst-name{font-size:26px;font-weight:700;color:var(--slate-900);line-height:1.25;}
+  .inst-address{font-size:16px;font-weight:500;color:var(--slate-700);margin-top:2px;}
+  .title-wrap{text-align:center;margin:10px 0 14px;}
+  .main-title{font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;border:1px solid var(--black-pure);display:inline-block;padding:3px 18px;background:var(--slate-50);}
+
+  .info-section{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-bottom:12px;font-size:12px;}
+  .info-row{display:grid;grid-template-columns:110px 14px 1fr;padding:1.5px 0;line-height:1.35;}
+  .info-label{font-weight:400;}
+  .info-colon{font-weight:700;text-align:center;}
+  .info-value{font-weight:700;word-break:break-word;}
+
+  .table-wrap{width:100%;overflow-x:auto;}
+  .transcript-table{width:100%;border-collapse:collapse;text-align:center;font-size:12px;border:1px solid var(--black-pure);}
+  .transcript-table th,.transcript-table td{border:1px solid var(--black-pure);padding:4px 5px;font-weight:600;text-align:center;font-size:12px;}
+  .transcript-table thead th{background:var(--gray-row-hover);line-height:1.2;font-size:11px;}
+  .transcript-table td.subject{text-align:left;padding-left:8px;}
+  .transcript-table td.total{background:var(--gray-surface);}
+  .empty-cell{color:var(--slate-500);font-weight:400;}
+
+  @media (max-width:640px){
+    .card{padding:22px 18px;}
+    .transcript-page{padding:18px 12px 24px;}
+    .inst-name{font-size:20px;} .inst-address{font-size:13px;}
+    .info-section{grid-template-columns:1fr;}
+    .transcript-table{min-width:720px;}
+  }
+
+  /* ───────── Print: only the transcript ───────── */
+  @page{size:A4;margin:10mm;}
+  @media print{
+    body{background:#fff;padding:0;min-height:0;}
+    .no-print{display:none !important;}
+    .transcript-page{border:none;box-shadow:none;border-radius:0;max-width:none;padding:0;}
+    .table-wrap{overflow:visible;}
+    .transcript-table{min-width:0;}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    tr{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<!-- Lookup form -->
+<form class="card no-print" id="lookup-form" autocomplete="off">
+  <h1>Result Viewer</h1>
+  <p class="subtitle">Enter your Student ID and Date of Birth to view your academic transcript.</p>
+
+  <div class="input-group">
+    <label for="student-id">Student ID</label>
+    <input type="text" id="student-id" placeholder="e.g. S-2027-01" required>
+  </div>
+  <div class="input-group">
+    <label for="student-dob">Date of Birth</label>
+    <input type="text" id="student-dob" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10" required>
+  </div>
+
+  <div class="error-msg" id="err-msg" role="alert"></div>
+  <button class="btn" id="view-btn" type="submit">View Result</button>
+</form>
+
+<!-- Transcript -->
+<div id="result-area" hidden>
+  <div class="print-bar no-print">
+    <button class="btn" id="print-btn" type="button">Download / Print Transcript</button>
+  </div>
+
+  <div class="transcript-page" id="transcript">
+    <div class="inst">
+      <div class="inst-name" id="inst-name"></div>
+      <div class="inst-address" id="inst-address"></div>
+    </div>
+    <div class="title-wrap"><span class="main-title">Academic Transcript</span></div>
+
+    <div class="info-section">
+      <div>
+        <div class="info-row"><span class="info-label">Name</span><span class="info-colon">:</span><span class="info-value" id="i-name"></span></div>
+        <div class="info-row"><span class="info-label">Student ID</span><span class="info-colon">:</span><span class="info-value" id="i-id"></span></div>
+        <div class="info-row"><span class="info-label">Roll No</span><span class="info-colon">:</span><span class="info-value" id="i-roll"></span></div>
+      </div>
+      <div>
+        <div class="info-row"><span class="info-label">Class</span><span class="info-colon">:</span><span class="info-value" id="i-class"></span></div>
+        <div class="info-row"><span class="info-label">Academic Year</span><span class="info-colon">:</span><span class="info-value" id="i-year"></span></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="transcript-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding-left:8px;">Subject</th>
+            <th>Full Marks</th>
+            <th>Highest</th>
+            <th>1st Monthly</th>
+            <th>2nd Monthly</th>
+            <th>Half Yearly</th>
+            <th>3rd Monthly</th>
+            <th>4th Monthly</th>
+            <th>Yearly</th>
+            <th>Total</th>
+            <th>Grade</th>
+            <th>GPA</th>
+          </tr>
+        </thead>
+        <tbody id="marks-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  /* ========== 1. CONFIG: paste from Firebase Console > Project Settings > Your apps ========== */
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  /* Shown at the top of the transcript */
+  const INSTITUTE = { name: "Your Institute Name", address: "Institute address" };
+
+  /* ========== 2. Helpers ========== */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  // first non-empty value among several possible field names
+  const pick = (obj, keys) => {
+    for (const k of keys) if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== '') return obj[k];
+    return null;
+  };
+  // marks may be a plain number/string or an object like { marks: 45 }
+  const unwrap = v => (v && typeof v === 'object') ? pick(v, ['marks','total','value','obtained']) : v;
+  const show = v => {
+    v = unwrap(v);
+    return (v === undefined || v === null || v === '') ? '<span class="empty-cell">-</span>' : esc(v);
+  };
+  const text = v => (v === null || v === undefined || v === '') ? '-' : String(v);
+
+  function setError(msg){ $('err-msg').textContent = msg || ''; }
+
+  /* DOB input: auto-insert slashes -> DD/MM/YYYY */
+  $('student-dob').addEventListener('input', e => {
+    const d = e.target.value.replace(/\D/g, '').slice(0, 8);
+    let out = d;
+    if (d.length > 4) out = d.slice(0,2) + '/' + d.slice(2,4) + '/' + d.slice(4);
+    else if (d.length > 2) out = d.slice(0,2) + '/' + d.slice(2);
+    e.target.value = out;
+    setError('');
+  });
+  $('student-id').addEventListener('input', () => setError(''));
+
+  /* ========== 3. Transcript rendering ========== */
+  function renderTranscript(studentId, student, result){
+    $('inst-name').textContent = INSTITUTE.name;
+    $('inst-address').textContent = INSTITUTE.address;
+
+    $('i-name').textContent  = text(pick(student, ['name','student_name']) ?? pick(result, ['name','student_name']));
+    $('i-id').textContent    = studentId;
+    $('i-roll').textContent  = text(pick(student, ['roll','roll_no','rollNo']) ?? pick(result, ['roll','roll_no','rollNo']));
+    $('i-class').textContent = text(pick(student, ['class','class_name','className']) ?? pick(result, ['class','class_name','className']));
+    $('i-year').textContent  = text(pick(result, ['academic_year','year']) ?? pick(student, ['academic_year','year']));
+
+    const subjects = (result && result.subjects) || {};
+    // keep a stable order: use "order" if present, otherwise the stored key order
+    const names = Object.keys(subjects).sort((a, b) => {
+      const oa = subjects[a] && subjects[a].order, ob = subjects[b] && subjects[b].order;
+      return (typeof oa === 'number' && typeof ob === 'number') ? oa - ob : 0;
+    });
+
+    if (!names.length){
+      $('marks-body').innerHTML = '<tr><td colspan="12" class="empty-cell" style="padding:14px;">No subject marks found.</td></tr>';
+      return;
+    }
+
+    $('marks-body').innerHTML = names.map(name => {
+      const s = subjects[name] || {};
+      const ex = s.exams || {};
+      const ts = s.term_summary || {};
+
+      // Half Yearly / Yearly columns: exam marks first, term total as a fallback
+      const half   = ex['Half Yearly'] ?? pick(ts['Half Yearly'], ['total','total_marks']);
+      const yearly = ex['Yearly']      ?? pick(ts['Yearly'],      ['total','total_marks']);
+
+      // Total / Grade / GPA: final term summary (Yearly), else Half Yearly
+      const fin = (ts['Yearly'] && typeof ts['Yearly'] === 'object') ? ts['Yearly']
+                : (ts['Half Yearly'] && typeof ts['Half Yearly'] === 'object') ? ts['Half Yearly'] : {};
+
+      return '<tr>' +
+        '<td class="subject">' + esc(name) + '</td>' +
+        '<td>' + show(s.full_marks) + '</td>' +
+        '<td>' + show(s.highest_in_class) + '</td>' +
+        '<td>' + show(ex['1st Monthly']) + '</td>' +
+        '<td>' + show(ex['2nd Monthly']) + '</td>' +
+        '<td>' + show(half) + '</td>' +
+        '<td>' + show(ex['3rd Monthly']) + '</td>' +
+        '<td>' + show(ex['4th Monthly']) + '</td>' +
+        '<td>' + show(yearly) + '</td>' +
+        '<td class="total">' + show(pick(fin, ['total','total_marks'])) + '</td>' +
+        '<td>' + show(pick(fin, ['grade'])) + '</td>' +
+        '<td>' + show(pick(fin, ['gpa','gp'])) + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  /* ========== 4. Lookup flow ========== */
+  let db = null;
+  function getDb(){
+    if (db) return db;
+    db = getFirestore(initializeApp(firebaseConfig));
+    return db;
+  }
+
+  $('lookup-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    setError('');
+    $('result-area').hidden = true;
+
+    const studentId = $('student-id').value.trim();
+    const dob = $('student-dob').value.trim();
+
+    if (!studentId || studentId.includes('/')) { setError('Invalid Student ID or Date of Birth.'); return; }
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dob))    { setError('Please enter the date of birth as DD/MM/YYYY.'); return; }
+    if (firebaseConfig.apiKey.startsWith('YOUR_')) { setError('Firebase is not configured yet. Add your firebaseConfig in the page script.'); return; }
+
+    const btn = $('view-btn');
+    btn.disabled = true; btn.textContent = 'Checking…';
+
+    try {
+      const firestore = getDb();
+
+      const studentSnap = await getDoc(doc(firestore, 'students', studentId));
+      if (!studentSnap.exists() || studentSnap.data().dob !== dob) {
+        setError('Invalid Student ID or Date of Birth.');
+        return;
+      }
+
+      const resultSnap = await getDoc(doc(firestore, 'results', studentId));
+      if (!resultSnap.exists()) {
+        setError('Your result has not been published yet.');
+        return;
+      }
+
+      renderTranscript(studentId, studentSnap.data(), resultSnap.data());
+      $('result-area').hidden = false;
+      $('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      console.error(err);
+      setError('Something went wrong. Please try again.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'View Result';
+    }
+  });
+
+  $('print-btn').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
