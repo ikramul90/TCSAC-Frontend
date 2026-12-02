@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ► Replace with the UID of your admin user (Firebase Console > Authentication > Users)
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'PASTE_ADMIN_UID_HERE';
+    }
+
+    // Result viewer: a single document can be read (needs the exact Student ID), but the
+    // collections can NOT be listed, so nobody can download all students.
+    // ► Keep whatever write rule your desktop app already uses for syncing, e.g. add:
+    //    allow write: if <your existing condition>;
+    match /students/{id} { allow get: if true; allow list: if false; }
+    match /results/{id}  { allow get: if true; allow list: if false; }
+
+    // Website content
+    match /notices/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /site/{id}    { allow read: if true; allow write: if isAdmin(); }
+
+    // Admission / contact form submissions: anyone can send (with size limits), only admin can read
+    match /enquiries/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['type','name','phone','email','class_interest','message','status','createdAt'])
+        && request.resource.data.type in ['admission','contact']
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100
+        && request.resource.data.class_interest is string && request.resource.data.class_interest.size() <= 30
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1500;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

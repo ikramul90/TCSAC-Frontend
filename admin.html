@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin | Institute Website</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/site.js" defer></script>
+</head>
+<body class="admin-body">
+
+<!-- ═════════ LOGIN ═════════ -->
+<div id="login-view">
+  <form class="login-card" id="login-form" autocomplete="on">
+    <h1>Admin Login</h1>
+    <p class="sub">Sign in to manage notices, enquiries and site information.</p>
+    <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+    <div class="form-msg err" id="login-err" role="alert"></div>
+    <button class="btn btn-primary" id="login-btn" type="submit" style="width:100%">Sign in</button>
+    <p class="center mt-24"><a href="index.html" style="font-size:14px">&larr; Back to website</a></p>
+  </form>
+</div>
+
+<!-- ═════════ DASHBOARD ═════════ -->
+<div id="dash-view" hidden>
+  <div class="admin-top"><div class="container">
+    <b>Admin Panel</b>
+    <div><span class="who" id="who"></span><a href="index.html" style="margin-right:14px">View site</a><button class="btn btn-ghost-light btn-sm" id="logout-btn" type="button">Sign out</button></div>
+  </div></div>
+
+  <div class="container admin-main">
+    <div class="tabs" role="tablist">
+      <button class="tab active" type="button" data-tab="notices">Notices</button>
+      <button class="tab" type="button" data-tab="enquiries">Enquiries</button>
+      <button class="tab" type="button" data-tab="site">Site Info</button>
+    </div>
+
+    <!-- Notices -->
+    <section id="tab-notices" class="admin-grid">
+      <form class="panel" id="notice-form">
+        <h2 id="notice-form-title">Add notice</h2>
+        <div class="field"><label for="n-title">Title *</label><input id="n-title" type="text" maxlength="150" required></div>
+        <div class="field"><label for="n-cat">Category</label>
+          <select id="n-cat"><option>General</option><option>Exam</option><option>Admission</option><option>Event</option><option>Holiday</option></select></div>
+        <div class="field"><label for="n-date">Date *</label><input id="n-date" type="date" required></div>
+        <div class="field"><label for="n-body">Details</label><textarea id="n-body" maxlength="2000"></textarea></div>
+        <label class="check-row"><input id="n-pin" type="checkbox"> Pin to top</label>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="n-save" type="submit">Publish notice</button>
+          <button class="btn btn-outline" id="n-cancel" type="button" hidden>Cancel edit</button>
+        </div>
+        <div class="form-msg" id="n-msg" role="status"></div>
+      </form>
+      <div class="panel"><h2>Published notices</h2><div id="notice-list"><p class="empty">Loading…</p></div></div>
+    </section>
+
+    <!-- Enquiries -->
+    <section id="tab-enquiries" hidden>
+      <div class="panel"><h2>Admission enquiries &amp; messages</h2><div id="enq-list"><p class="empty">Loading…</p></div></div>
+    </section>
+
+    <!-- Site info -->
+    <section id="tab-site" hidden>
+      <form class="panel" id="site-form" style="max-width:560px">
+        <h2>Site information</h2>
+        <p class="muted" style="font-size:14px;margin-bottom:16px">These details appear in the header, footer, contact page and on printed transcripts.</p>
+        <div class="field"><label for="s-name">Institute name</label><input id="s-name" type="text" maxlength="120"></div>
+        <div class="field"><label for="s-tag">Tagline</label><input id="s-tag" type="text" maxlength="120"></div>
+        <div class="field"><label for="s-addr">Address</label><input id="s-addr" type="text" maxlength="200"></div>
+        <div class="field"><label for="s-phone">Phone</label><input id="s-phone" type="text" maxlength="40"></div>
+        <div class="field"><label for="s-email">Email</label><input id="s-email" type="text" maxlength="100"></div>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+        <div class="form-msg" id="s-msg" role="status"></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = window.escHtml;
+  var fs, db, authApi, auth, editingId = null;
+
+  function say(el, text, cls) { el.textContent = text; el.className = "form-msg " + (cls || ""); }
+  function errText(e) {
+    if (e && e.code === "permission-denied") return "Permission denied. This account is not allowed to manage the site.";
+    return "Something went wrong. Please try again.";
+  }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+  try {
+    var f = await window.getFirebase(); fs = f.fs; db = f.db;
+    var a = await window.getAuthTools(); authApi = a.api; auth = a.auth;
+  } catch (e) {
+    console.error(e);
+    say($("login-err"), "Could not connect to Firebase. Check your connection and config.", "err");
+    return;
+  }
+
+  /* ---------- Auth ---------- */
+  $("login-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var btn = $("login-btn");
+    say($("login-err"), "");
+    btn.disabled = true; btn.textContent = "Signing in…";
+    try {
+      await authApi.signInWithEmailAndPassword(auth, $("l-email").value.trim(), $("l-pass").value);
+    } catch (err) {
+      var c = err && err.code;
+      say($("login-err"),
+        (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found") ? "Incorrect email or password." :
+        c === "auth/invalid-email" ? "Please enter a valid email address." :
+        c === "auth/too-many-requests" ? "Too many attempts. Please try again later." :
+        "Could not sign in. Please try again.", "err");
+    } finally { btn.disabled = false; btn.textContent = "Sign in"; }
+  });
+  $("logout-btn").addEventListener("click", function () { authApi.signOut(auth); });
+
+  authApi.onAuthStateChanged(auth, function (user) {
+    $("login-view").hidden = !!user;
+    $("dash-view").hidden = !user;
+    if (user) {
+      $("who").textContent = user.email;
+      $("n-date").value = $("n-date").value || today();
+      loadNotices(); loadEnquiries(); loadSite();
+    }
+  });
+
+  /* ---------- Tabs ---------- */
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("active", x === t); });
+      ["notices", "enquiries", "site"].forEach(function (k) { $("tab-" + k).hidden = (k !== t.getAttribute("data-tab")); });
+    });
+  });
+
+  /* ---------- Notices ---------- */
+  var noticeCache = {};
+  async function loadNotices() {
+    var box = $("notice-list");
+    try {
+      var snap = await fs.getDocs(fs.query(fs.collection(db, "notices"), fs.orderBy("date", "desc")));
+      noticeCache = {};
+      var html = "";
+      snap.forEach(function (d) {
+        var n = d.data(); noticeCache[d.id] = n;
+        html += '<div class="row-item"><div><div class="meta">' + esc(n.date) + ' &middot; ' + esc(n.category || "General") + (n.pinned ? ' &middot; Pinned' : '') + '</div>' +
+          '<h3>' + esc(n.title) + '</h3>' + (n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</div>' +
+          '<div class="row-actions"><button class="btn btn-outline btn-sm" data-edit="' + d.id + '" type="button">Edit</button>' +
+          '<button class="btn btn-danger btn-sm" data-del="' + d.id + '" type="button">Delete</button></div></div>';
+      });
+      box.innerHTML = html || '<p class="empty">No notices yet. Add your first notice.</p>';
+    } catch (e) { console.error(e); box.innerHTML = '<p class="empty">' + errText(e) + '</p>'; }
+  }
+  function resetNoticeForm() {
+    editingId = null;
+    $("notice-form").reset();
+    $("n-date").value = today();
+    $("notice-form-title").textContent = "Add notice";
+    $("n-save").textContent = "Publish notice";
+    $("n-cancel").hidden = true;
+  }
+  $("n-cancel").addEventListener("click", function () { resetNoticeForm(); say($("n-msg"), ""); });
+  $("notice-list").addEventListener("click", async function (e) {
+    var ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+    if (ed) {
+      var n = noticeCache[ed.getAttribute("data-edit")]; if (!n) return;
+      editingId = ed.getAttribute("data-edit");
+      $("n-title").value = n.title || ""; $("n-cat").value = n.category || "General";
+      $("n-date").value = n.date || today(); $("n-body").value = n.body || ""; $("n-pin").checked = !!n.pinned;
+      $("notice-form-title").textContent = "Edit notice"; $("n-save").textContent = "Save changes"; $("n-cancel").hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (del && confirm("Delete this notice?")) {
+      try { await fs.deleteDoc(fs.doc(db, "notices", del.getAttribute("data-del"))); loadNotices(); }
+      catch (err) { alert(errText(err)); }
+    }
+  });
+  $("notice-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var msg = $("n-msg"), btn = $("n-save");
+    var data = {
+      title: $("n-title").value.trim(), category: $("n-cat").value, date: $("n-date").value,
+      body: $("n-body").value.trim(), pinned: $("n-pin").checked
+    };
+    if (!data.title || !data.date) { say(msg, "Title and date are required.", "err"); return; }
+    btn.disabled = true; say(msg, "Saving…");
+    try {
+      if (editingId) {
+        data.updatedAt = fs.serverTimestamp();
+        await fs.updateDoc(fs.doc(db, "notices", editingId), data);
+      } else {
+        data.createdAt = fs.serverTimestamp();
+        await fs.addDoc(fs.collection(db, "notices"), data);
+      }
+      resetNoticeForm(); say(msg, "Saved.", "ok"); loadNotices();
+    } catch (err) { console.error(err); say(msg, errText(err), "err"); }
+    finally { btn.disabled = false; }
+  });
+
+  /* ---------- Enquiries ---------- */
+  async function loadEnquiries() {
+    var box = $("enq-list");
+    try {
+      var snap = await fs.getDocs(fs.query(fs.collection(db, "enquiries"), fs.orderBy("createdAt", "desc"), fs.limit(100)));
+      var html = "";
+      snap.forEach(function (d) {
+        var x = d.data();
+        var when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : "";
+        var contact = [x.phone ? '<a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a>' : "", x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : ""].filter(Boolean).join(" &middot; ");
+        html += '<div class="row-item"><div><div class="meta">' + esc(when) + ' &middot; ' + esc(x.type) + (x.class_interest ? ' &middot; Class ' + esc(x.class_interest) : '') + ' &middot; <b>' + esc(x.status || "new") + '</b></div>' +
+          '<h3>' + esc(x.name) + '</h3><p>' + contact + '</p>' + (x.message ? '<p style="margin-top:4px">' + esc(x.message) + '</p>' : '') + '</div>' +
+          '<div class="row-actions"><button class="btn btn-outline btn-sm" data-handled="' + d.id + '" data-status="' + esc(x.status || "new") + '" type="button">' + (x.status === "handled" ? "Mark new" : "Mark handled") + '</button>' +
+          '<button class="btn btn-danger btn-sm" data-edel="' + d.id + '" type="button">Delete</button></div></div>';
+      });
+      box.innerHTML = html || '<p class="empty">No enquiries yet.</p>';
+    } catch (e) { console.error(e); box.innerHTML = '<p class="empty">' + errText(e) + '</p>'; }
+  }
+  $("enq-list").addEventListener("click", async function (e) {
+    var h = e.target.closest("[data-handled]"), d = e.target.closest("[data-edel]");
+    try {
+      if (h) {
+        await fs.updateDoc(fs.doc(db, "enquiries", h.getAttribute("data-handled")), { status: h.getAttribute("data-status") === "handled" ? "new" : "handled" });
+        loadEnquiries();
+      }
+      if (d && confirm("Delete this enquiry?")) { await fs.deleteDoc(fs.doc(db, "enquiries", d.getAttribute("data-edel"))); loadEnquiries(); }
+    } catch (err) { alert(errText(err)); }
+  });
+
+  /* ---------- Site info ---------- */
+  async function loadSite() {
+    try {
+      var snap = await fs.getDoc(fs.doc(db, "site", "info"));
+      var d = snap.exists() ? snap.data() : {}, S = window.SITE;
+      $("s-name").value = d.name || S.name; $("s-tag").value = d.tagline || S.tagline;
+      $("s-addr").value = d.address || S.address; $("s-phone").value = d.phone || S.phone; $("s-email").value = d.email || S.email;
+    } catch (e) { console.error(e); say($("s-msg"), errText(e), "err"); }
+  }
+  $("site-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var msg = $("s-msg");
+    var data = { name: $("s-name").value.trim(), tagline: $("s-tag").value.trim(), address: $("s-addr").value.trim(), phone: $("s-phone").value.trim(), email: $("s-email").value.trim() };
+    say(msg, "Saving…");
+    try {
+      await fs.setDoc(fs.doc(db, "site", "info"), data, { merge: true });
+      try { localStorage.setItem("siteInfo", JSON.stringify(data)); } catch (x) {}
+      say(msg, "Saved. The website will show the new details.", "ok");
+    } catch (err) { console.error(err); say(msg, errText(err), "err"); }
+  });
+});
+</script>
+</body>
+</html>
