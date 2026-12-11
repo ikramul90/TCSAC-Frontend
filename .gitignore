@@ -1,0 +1,8 @@
+node_modules/
+.firebase/
+.env
+.env.*
+functions/node_modules/
+functions/serviceAccount.json
+*.log
+.DS_Store

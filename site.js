@@ -13,6 +13,8 @@
     address: "Demo Institute address",
     phone: "+880 1XXX-XXXXXX",
     email: "info@example.com",
+    hours: "Sunday – Thursday, 8:00 AM – 4:00 PM",
+    principal: "Principal Name",
     firebase: {
       apiKey: "AIzaSyCYUV0TNQij6Rp3sfN7_C4vTj6MMMfoSzY",
       authDomain: "tcsac-1.firebaseapp.com",
@@ -29,7 +31,7 @@
 
   /* ============ 2. Firebase (loaded on demand) ============ */
   var CDN = "https://www.gstatic.com/firebasejs/10.14.1/";
-  var fbPromise = null, authPromise = null;
+  var fbPromise = null, authPromise = null, functionsPromise = null;
 
   window.getFirebase = function () {
     if (!fbPromise) {
@@ -51,6 +53,16 @@
     }
     return authPromise;
   };
+  window.getFunctions = function () {
+    if (!functionsPromise) {
+      functionsPromise = (async function () {
+        var f = await window.getFirebase();
+        var api = await import(CDN + "firebase-functions.js");
+        return { api: api, functions: api.getFunctions(f.app) };
+      })();
+    }
+    return functionsPromise;
+  };
 
   /* ============ 3. Helpers ============ */
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -67,7 +79,7 @@
 
   /* ============ 4. Site info (name, phone, …) ============ */
   function assignInfo(o) {
-    ["name", "tagline", "address", "phone", "email"].forEach(function (k) {
+    ["name", "tagline", "address", "phone", "email", "hours", "principal"].forEach(function (k) {
       if (o && typeof o[k] === "string" && o[k].trim()) SITE[k] = o[k].trim();
     });
   }
@@ -100,9 +112,22 @@
   /* ============ 5. Mobile menu ============ */
   var toggle = document.querySelector(".nav-toggle"), links = document.querySelector(".nav-links");
   if (toggle && links) {
-    toggle.addEventListener("click", function () {
-      var open = links.classList.toggle("open");
+    function setMenu(open) {
+      links.classList.toggle("open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+    toggle.addEventListener("click", function () {
+      setMenu(!links.classList.contains("open"));
+    });
+    $all("a", links).forEach(function (a) {
+      a.addEventListener("click", function () { setMenu(false); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && links.classList.contains("open")) {
+        setMenu(false);
+        toggle.focus();
+      }
     });
   }
   $all("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
@@ -136,10 +161,18 @@
   /* ============ 7. Filter chips (notices & gallery) ============ */
   $all("[data-filter-group]").forEach(function (group) {
     var targetSel = group.getAttribute("data-filter-group");
+    var chips = $all(".chip", group);
+    chips.forEach(function (c) {
+      c.setAttribute("aria-pressed", c.classList.contains("active") ? "true" : "false");
+    });
     group.addEventListener("click", function (e) {
       var chip = e.target.closest(".chip");
       if (!chip) return;
-      $all(".chip", group).forEach(function (c) { c.classList.toggle("active", c === chip); });
+      chips.forEach(function (c) {
+        var active = c === chip;
+        c.classList.toggle("active", active);
+        c.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       var val = chip.getAttribute("data-filter");
       $all(targetSel).forEach(function (item) {
         item.hidden = !(val === "all" || item.getAttribute("data-cat") === val);
@@ -185,16 +218,29 @@
   /* ============ 9. Gallery lightbox ============ */
   var lb = document.querySelector(".lightbox");
   if (lb) {
+    var lastFocused = null;
+    lb.setAttribute("aria-modal", "true");
+    lb.setAttribute("tabindex", "-1");
+
+    function closeLightbox() {
+      lb.classList.remove("open");
+      if (lastFocused && lastFocused.focus) lastFocused.focus();
+    }
+
     $all("[data-gallery] .photo-frame").forEach(function (fr) {
       fr.addEventListener("click", function () {
         var img = fr.querySelector("img");
         if (!img || !img.getAttribute("src") || img.style.display === "none") return;
+        lastFocused = document.activeElement;
         lb.querySelector("img").src = img.src;
         lb.querySelector("p").textContent = img.alt || "";
         lb.classList.add("open");
+        lb.focus();
       });
     });
-    lb.addEventListener("click", function () { lb.classList.remove("open"); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") lb.classList.remove("open"); });
+    lb.addEventListener("click", closeLightbox);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && lb.classList.contains("open")) closeLightbox();
+    });
   }
 })();

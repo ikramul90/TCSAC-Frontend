@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin | Institute Website</title>
+<title>Admin </title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css">
-<script src="assets/js/site.js" defer></script>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
 </head>
 <body class="admin-body">
 
@@ -20,8 +20,8 @@
     <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
     <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
     <div class="form-msg err" id="login-err" role="alert"></div>
-    <button class="btn btn-primary" id="login-btn" type="submit" style="width:100%">Sign in</button>
-    <p class="center mt-24"><a href="index.html" style="font-size:14px">&larr; Back to website</a></p>
+    <button class="btn btn-primary" id="login-btn" type="submit">Sign in</button>
+    <p class="center mt-24"><a class="back-link" href="home.html">&larr; Back to website</a></p>
   </form>
 </div>
 
@@ -29,7 +29,7 @@
 <div id="dash-view" hidden>
   <div class="admin-top"><div class="container">
     <b>Admin Panel</b>
-    <div><span class="who" id="who"></span><a href="index.html" style="margin-right:14px">View site</a><button class="btn btn-ghost-light btn-sm" id="logout-btn" type="button">Sign out</button></div>
+    <div><span class="who" id="who"></span><a href="home.html">View site</a><button class="btn btn-ghost-light btn-sm" id="logout-btn" type="button">Sign out</button></div>
   </div></div>
 
   <div class="container admin-main">
@@ -65,14 +65,16 @@
 
     <!-- Site info -->
     <section id="tab-site" hidden>
-      <form class="panel" id="site-form" style="max-width:560px">
+      <form class="panel" id="site-form">
         <h2>Site information</h2>
-        <p class="muted" style="font-size:14px;margin-bottom:16px">These details appear in the header, footer, contact page and on printed transcripts.</p>
+        <p class="muted panel-desc">These details appear in the header, footer, contact page and on printed transcripts.</p>
         <div class="field"><label for="s-name">Institute name</label><input id="s-name" type="text" maxlength="120"></div>
         <div class="field"><label for="s-tag">Tagline</label><input id="s-tag" type="text" maxlength="120"></div>
         <div class="field"><label for="s-addr">Address</label><input id="s-addr" type="text" maxlength="200"></div>
         <div class="field"><label for="s-phone">Phone</label><input id="s-phone" type="text" maxlength="40"></div>
-        <div class="field"><label for="s-email">Email</label><input id="s-email" type="text" maxlength="100"></div>
+        <div class="field"><label for="s-email">Email</label><input id="s-email" type="email" maxlength="100"></div>
+        <div class="field"><label for="s-hours">Office hours</label><input id="s-hours" type="text" maxlength="100"></div>
+        <div class="field"><label for="s-principal">Principal name</label><input id="s-principal" type="text" maxlength="100"></div>
         <button class="btn btn-primary" type="submit">Save changes</button>
         <div class="form-msg" id="s-msg" role="status"></div>
       </form>
@@ -122,14 +124,36 @@ document.addEventListener("DOMContentLoaded", async function () {
   });
   $("logout-btn").addEventListener("click", function () { authApi.signOut(auth); });
 
-  authApi.onAuthStateChanged(auth, function (user) {
-    $("login-view").hidden = !!user;
-    $("dash-view").hidden = !user;
-    if (user) {
-      $("who").textContent = user.email;
-      $("n-date").value = $("n-date").value || today();
-      loadNotices(); loadEnquiries(); loadSite();
+  function showLogin(message) {
+    $("login-view").hidden = false;
+    $("dash-view").hidden = true;
+    if (message) say($("login-err"), message, "err");
+  }
+
+  authApi.onAuthStateChanged(auth, async function (user) {
+    if (!user) { showLogin(""); return; }
+
+    $("login-view").hidden = true;
+    $("dash-view").hidden = true;
+    try {
+      var token = await user.getIdTokenResult(true);
+      if (!token.claims || token.claims.admin !== true) {
+        await authApi.signOut(auth);
+        showLogin("This account is not authorized to manage the site.");
+        return;
+      }
+    } catch (e) {
+      console.error(e);
+      await authApi.signOut(auth);
+      showLogin("Could not verify admin access. Please try again.");
+      return;
     }
+
+    $("login-view").hidden = true;
+    $("dash-view").hidden = false;
+    $("who").textContent = user.email;
+    $("n-date").value = $("n-date").value || today();
+    loadNotices(); loadEnquiries(); loadSite();
   });
 
   /* ---------- Tabs ---------- */
@@ -215,7 +239,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         var when = x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toLocaleString() : "";
         var contact = [x.phone ? '<a href="tel:' + esc(x.phone) + '">' + esc(x.phone) + '</a>' : "", x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : ""].filter(Boolean).join(" &middot; ");
         html += '<div class="row-item"><div><div class="meta">' + esc(when) + ' &middot; ' + esc(x.type) + (x.class_interest ? ' &middot; Class ' + esc(x.class_interest) : '') + ' &middot; <b>' + esc(x.status || "new") + '</b></div>' +
-          '<h3>' + esc(x.name) + '</h3><p>' + contact + '</p>' + (x.message ? '<p style="margin-top:4px">' + esc(x.message) + '</p>' : '') + '</div>' +
+          '<h3>' + esc(x.name) + '</h3><p>' + contact + '</p>' + (x.message ? '<p class="row-msg">' + esc(x.message) + '</p>' : '') + '</div>' +
           '<div class="row-actions"><button class="btn btn-outline btn-sm" data-handled="' + d.id + '" data-status="' + esc(x.status || "new") + '" type="button">' + (x.status === "handled" ? "Mark new" : "Mark handled") + '</button>' +
           '<button class="btn btn-danger btn-sm" data-edel="' + d.id + '" type="button">Delete</button></div></div>';
       });
@@ -240,12 +264,18 @@ document.addEventListener("DOMContentLoaded", async function () {
       var d = snap.exists() ? snap.data() : {}, S = window.SITE;
       $("s-name").value = d.name || S.name; $("s-tag").value = d.tagline || S.tagline;
       $("s-addr").value = d.address || S.address; $("s-phone").value = d.phone || S.phone; $("s-email").value = d.email || S.email;
+      $("s-hours").value = d.hours || S.hours; $("s-principal").value = d.principal || S.principal;
     } catch (e) { console.error(e); say($("s-msg"), errText(e), "err"); }
   }
   $("site-form").addEventListener("submit", async function (e) {
     e.preventDefault();
     var msg = $("s-msg");
-    var data = { name: $("s-name").value.trim(), tagline: $("s-tag").value.trim(), address: $("s-addr").value.trim(), phone: $("s-phone").value.trim(), email: $("s-email").value.trim() };
+    var data = {
+      name: $("s-name").value.trim(), tagline: $("s-tag").value.trim(),
+      address: $("s-addr").value.trim(), phone: $("s-phone").value.trim(),
+      email: $("s-email").value.trim(), hours: $("s-hours").value.trim(),
+      principal: $("s-principal").value.trim()
+    };
     say(msg, "Saving…");
     try {
       await fs.setDoc(fs.doc(db, "site", "info"), data, { merge: true });
